@@ -1,0 +1,37 @@
+# Secrets
+.env
+*.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+venv/
+.venv/
+env/
+backend/venv/
+
+# Data / artifacts
+data/
+backend/data/
+
+# Claude Code local settings
+.claude/
+
+# Pasted screenshots / scratch images at repo root
+/*.png
+/*.jpg
+/*.jpeg
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
