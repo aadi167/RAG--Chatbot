@@ -17,10 +17,10 @@ from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnablePassthrough
-from langchain_openai import ChatOpenAI, OpenAIEmbeddings
-from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
+from langchain_openai import ChatOpenAI
+from langchain_google_genai import ChatGoogleGenerativeAI
 
-from ingest import get_vector_store
+from ingest import get_vector_store, get_embeddings
 
 load_dotenv()
 logger = logging.getLogger(__name__)
@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 LLM_PROVIDER    = os.getenv("LLM_PROVIDER", "openai").lower()
 LLM_MODEL       = os.getenv("LLM_MODEL", "gpt-4o-mini")
-EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "text-embedding-3-small")
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "models/gemini-embedding-001")
 TOP_K           = int(os.getenv("TOP_K", 5))
 SCORE_THRESHOLD = float(os.getenv("SCORE_THRESHOLD", 0.3))
 
@@ -54,7 +54,7 @@ Context:
 def get_llm():
     if LLM_PROVIDER == "gemini":
         return ChatGoogleGenerativeAI(
-            model=LLM_MODEL or "gemini-1.5-flash",
+            model=LLM_MODEL or "gemini-2.5-flash",
             google_api_key=os.getenv("GOOGLE_API_KEY"),
             temperature=0.1,
         )
@@ -62,18 +62,6 @@ def get_llm():
         model=LLM_MODEL or "gpt-4o-mini",
         openai_api_key=os.getenv("OPENAI_API_KEY"),
         temperature=0.1,
-    )
-
-
-def get_embeddings():
-    if LLM_PROVIDER == "gemini":
-        return GoogleGenerativeAIEmbeddings(
-            model=EMBEDDING_MODEL or "models/text-embedding-004",
-            google_api_key=os.getenv("GOOGLE_API_KEY"),
-        )
-    return OpenAIEmbeddings(
-        model=EMBEDDING_MODEL,
-        openai_api_key=os.getenv("OPENAI_API_KEY"),
     )
 
 

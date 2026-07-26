@@ -10,7 +10,7 @@ import os
 import hashlib
 import logging
 from pathlib import Path
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 
 import pdfplumber
 from dotenv import load_dotenv
@@ -20,7 +20,8 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from langchain_chroma import Chroma
 from langchain_openai import OpenAIEmbeddings
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
+from langchain_core.embeddings import Embeddings
+import google.generativeai as genai
 
 load_dotenv()
 logger = logging.getLogger(__name__)
@@ -31,19 +32,44 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 CHUNK_SIZE       = int(os.getenv("CHUNK_SIZE", 1000))
 CHUNK_OVERLAP    = int(os.getenv("CHUNK_OVERLAP", 200))
-CHROMA_DIR       = os.getenv("CHROMA_PERSIST_DIR", str(BASE_DIR / "data" / "chroma_db"))
+chroma_env        = os.getenv("CHROMA_PERSIST_DIR", str(BASE_DIR / "data" / "chroma_db"))
+CHROMA_DIR       = str((BASE_DIR / chroma_env).resolve() if not Path(chroma_env).is_absolute() else Path(chroma_env))
 COLLECTION_NAME  = os.getenv("CHROMA_COLLECTION", "rag_documents")
 LLM_PROVIDER     = os.getenv("LLM_PROVIDER", "openai").lower()
-EMBEDDING_MODEL  = os.getenv("EMBEDDING_MODEL", "text-embedding-3-small")
+EMBEDDING_MODEL  = os.getenv("EMBEDDING_MODEL", "models/gemini-embedding-001")
 
 
 # ─── Embeddings factory ───────────────────────────────────────────────────────
 
+class GeminiEmbeddings(Embeddings):
+    def __init__(self, model: str = "models/gemini-embedding-001", api_key: Optional[str] = None):
+        self.model = model
+        api_key = api_key or os.getenv("GOOGLE_API_KEY")
+        if api_key:
+            genai.configure(api_key=api_key)
+
+    def embed_documents(self, texts: List[str]) -> List[List[float]]:
+        if not texts:
+            return []
+        res = genai.embed_content(model=self.model, content=texts)
+        emb = res.get("embedding", [])
+        if emb and isinstance(emb[0], float):
+            return [emb]
+        return emb
+
+    def embed_query(self, text: str) -> List[float]:
+        res = genai.embed_content(model=self.model, content=text)
+        emb = res.get("embedding", [])
+        if emb and isinstance(emb[0], list):
+            return emb[0]
+        return emb
+
+
 def get_embeddings():
     if LLM_PROVIDER == "gemini":
-        return GoogleGenerativeAIEmbeddings(
-            model=EMBEDDING_MODEL or "models/text-embedding-004",
-            google_api_key=os.getenv("GOOGLE_API_KEY"),
+        return GeminiEmbeddings(
+            model=EMBEDDING_MODEL or "models/gemini-embedding-001",
+            api_key=os.getenv("GOOGLE_API_KEY"),
         )
     return OpenAIEmbeddings(
         model=EMBEDDING_MODEL,
