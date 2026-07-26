@@ -35,8 +35,16 @@ CHUNK_OVERLAP    = int(os.getenv("CHUNK_OVERLAP", 200))
 chroma_env        = os.getenv("CHROMA_PERSIST_DIR", str(BASE_DIR / "data" / "chroma_db"))
 CHROMA_DIR       = str((BASE_DIR / chroma_env).resolve() if not Path(chroma_env).is_absolute() else Path(chroma_env))
 COLLECTION_NAME  = os.getenv("CHROMA_COLLECTION", "rag_documents")
-LLM_PROVIDER     = os.getenv("LLM_PROVIDER", "openai").lower()
-EMBEDDING_MODEL  = os.getenv("EMBEDDING_MODEL", "models/gemini-embedding-001")
+def get_provider() -> str:
+    prov = os.getenv("LLM_PROVIDER")
+    if prov:
+        return prov.lower()
+    if os.getenv("GOOGLE_API_KEY"):
+        return "gemini"
+    return "openai"
+
+LLM_PROVIDER    = get_provider()
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "models/gemini-embedding-001")
 
 
 # ─── Embeddings factory ───────────────────────────────────────────────────────
@@ -66,7 +74,7 @@ class GeminiEmbeddings(Embeddings):
 
 
 def get_embeddings():
-    if LLM_PROVIDER == "gemini":
+    if get_provider() == "gemini":
         return GeminiEmbeddings(
             model=EMBEDDING_MODEL or "models/gemini-embedding-001",
             api_key=os.getenv("GOOGLE_API_KEY"),

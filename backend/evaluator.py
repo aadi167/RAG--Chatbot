@@ -26,22 +26,30 @@ from langchain_core.output_parsers import StrOutputParser
 load_dotenv()
 logger = logging.getLogger(__name__)
 
-LLM_PROVIDER = os.getenv("LLM_PROVIDER", "openai").lower()
-LLM_MODEL    = os.getenv("LLM_MODEL", "gpt-4o-mini")
+def get_provider() -> str:
+    prov = os.getenv("LLM_PROVIDER")
+    if prov:
+        return prov.lower()
+    if os.getenv("GOOGLE_API_KEY"):
+        return "gemini"
+    return "openai"
+
+LLM_PROVIDER = get_provider()
+LLM_MODEL    = os.getenv("LLM_MODEL", "gemini-1.5-flash" if get_provider() == "gemini" else "gpt-4o-mini")
 EVAL_ENABLED = os.getenv("EVAL_ENABLED", "true").lower() == "true"
 
 # ─── Judge LLM ───────────────────────────────────────────────────────────────
 
 def get_judge_llm():
     """Use a capable model as the judge — defaults to same provider."""
-    if LLM_PROVIDER == "gemini":
+    if get_provider() == "gemini":
         return ChatGoogleGenerativeAI(
-            model=LLM_MODEL,
+            model=LLM_MODEL or "gemini-1.5-flash",
             google_api_key=os.getenv("GOOGLE_API_KEY"),
             temperature=0,
         )
     return ChatOpenAI(
-        model=LLM_MODEL,
+        model=LLM_MODEL or "gpt-4o-mini",
         openai_api_key=os.getenv("OPENAI_API_KEY"),
         temperature=0,
     )

@@ -27,8 +27,16 @@ logger = logging.getLogger(__name__)
 
 # ─── Config ──────────────────────────────────────────────────────────────────
 
-LLM_PROVIDER    = os.getenv("LLM_PROVIDER", "openai").lower()
-LLM_MODEL       = os.getenv("LLM_MODEL", "gpt-4o-mini")
+def get_provider() -> str:
+    prov = os.getenv("LLM_PROVIDER")
+    if prov:
+        return prov.lower()
+    if os.getenv("GOOGLE_API_KEY"):
+        return "gemini"
+    return "openai"
+
+LLM_PROVIDER    = get_provider()
+LLM_MODEL       = os.getenv("LLM_MODEL", "gemini-1.5-flash" if get_provider() == "gemini" else "gpt-4o-mini")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "models/gemini-embedding-001")
 TOP_K           = int(os.getenv("TOP_K", 5))
 SCORE_THRESHOLD = float(os.getenv("SCORE_THRESHOLD", 0.3))
@@ -52,9 +60,9 @@ Context:
 # ─── LLM factory ─────────────────────────────────────────────────────────────
 
 def get_llm():
-    if LLM_PROVIDER == "gemini":
+    if get_provider() == "gemini":
         return ChatGoogleGenerativeAI(
-            model=LLM_MODEL or "gemini-2.5-flash",
+            model=LLM_MODEL or "gemini-1.5-flash",
             google_api_key=os.getenv("GOOGLE_API_KEY"),
             temperature=0.1,
         )
