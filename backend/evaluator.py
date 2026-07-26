@@ -35,7 +35,7 @@ def get_provider() -> str:
     return "openai"
 
 LLM_PROVIDER = get_provider()
-LLM_MODEL    = os.getenv("LLM_MODEL", "gemini-1.5-flash" if get_provider() == "gemini" else "gpt-4o-mini")
+LLM_MODEL    = os.getenv("LLM_MODEL", "gemini-2.5-flash" if get_provider() == "gemini" else "gpt-4o-mini")
 EVAL_ENABLED = os.getenv("EVAL_ENABLED", "true").lower() == "true"
 
 # ─── Judge LLM ───────────────────────────────────────────────────────────────
@@ -44,7 +44,7 @@ def get_judge_llm():
     """Use a capable model as the judge — defaults to same provider."""
     if get_provider() == "gemini":
         return ChatGoogleGenerativeAI(
-            model=LLM_MODEL or "gemini-1.5-flash",
+            model=LLM_MODEL or "gemini-2.5-flash",
             google_api_key=os.getenv("GOOGLE_API_KEY"),
             temperature=0,
         )
